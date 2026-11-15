@@ -87,11 +87,11 @@ const DevicesPage = () => {
     const controller = new AbortController();
     (async () => {
       try {
-        const response = await fetchOrThrow(`/api/devices?all=${showAll}&excludeAttributes=true`, {
+        const response = await fetchOrThrow(`/api/devices/models?all=${showAll}`, {
           signal: controller.signal,
         });
         const data = await response.json();
-        setModels([...new Set(data.map((item) => item.model).filter(Boolean))].sort());
+        setModels(data);
       } catch {
         // lista de modelos é auxiliar; sem ela o filtro fica vazio
       }
