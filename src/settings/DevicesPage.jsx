@@ -56,7 +56,7 @@ const DevicesPage = () => {
   const [showAll, setShowAll] = usePersistedState('showAllDevices', false);
   const [availableFilter, setAvailableFilter] = useState('');
   const [groupFilter, setGroupFilter] = useState('');
-  const [modelFilter, setModelFilter] = useState('');
+  const [vehicleModelFilter, setVehicleModelFilter] = useState('');
   const [models, setModels] = useState([]);
   const [hasMore, setHasMore] = useState(true);
 
@@ -72,15 +72,15 @@ const DevicesPage = () => {
       if (groupFilter) {
         query.append('groupId', groupFilter);
       }
-      if (modelFilter) {
-        query.append('model', modelFilter);
+      if (vehicleModelFilter) {
+        query.append('vehicleModel', vehicleModelFilter);
       }
       const response = await fetchOrThrow(`/api/devices?${query.toString()}`, { signal });
       const data = await response.json();
       setItems((previous) => (offset ? [...previous, ...data] : data));
       setHasMore(data.length >= pageSize);
     },
-    [searchKeyword, showAll, availableFilter, groupFilter, modelFilter],
+    [searchKeyword, showAll, availableFilter, groupFilter, vehicleModelFilter],
   );
 
   useEffect(() => {
@@ -116,7 +116,7 @@ const DevicesPage = () => {
       [t('deviceIdentifier')]: item.uniqueId,
       [t('groupParent')]: item.groupId ? groups[item.groupId]?.name : null,
       [t('sharedPhone')]: item.phone,
-      [t('deviceModel')]: item.model,
+      [t('deviceVehicleModel')]: item.vehicleModel,
       [t('deviceContact')]: item.contact,
       [t('userExpirationTime')]: formatTime(item.expirationTime, 'date'),
       [t('deviceStatus')]: formatStatus(item.status, t),
@@ -161,9 +161,9 @@ const DevicesPage = () => {
         <TextField
           select
           size="small"
-          label={t('deviceModel')}
-          value={modelFilter}
-          onChange={(event) => setModelFilter(event.target.value)}
+          label={t('deviceVehicleModel')}
+          value={vehicleModelFilter}
+          onChange={(event) => setVehicleModelFilter(event.target.value)}
           sx={{ minWidth: 180 }}
         >
           <MenuItem value="">{t('deviceAvailabilityAll')}</MenuItem>
@@ -191,7 +191,7 @@ const DevicesPage = () => {
             <TableCell>{t('deviceIdentifier')}</TableCell>
             <TableCell>{t('groupParent')}</TableCell>
             <TableCell>{t('sharedPhone')}</TableCell>
-            <TableCell>{t('deviceModel')}</TableCell>
+            <TableCell>{t('deviceVehicleModel')}</TableCell>
             <TableCell>{t('deviceAvailable')}</TableCell>
             <TableCell className={classes.columnAction} />
           </TableRow>
@@ -203,7 +203,7 @@ const DevicesPage = () => {
               <TableCell>{item.uniqueId}</TableCell>
               <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
               <TableCell>{item.phone}</TableCell>
-              <TableCell>{item.model}</TableCell>
+              <TableCell>{item.vehicleModel}</TableCell>
               <TableCell>
                 <Tooltip
                   title={t(item.available === false ? 'deviceUnavailable' : 'deviceAvailable')}

@@ -487,11 +487,11 @@ const DevicePage = () => {
                 label={t('deviceManufacturer')}
               />
             </FieldTip>
-            <FieldTip title="Modelo do veículo. Campo model.">
+            <FieldTip title="Modelo do veículo. Campo vehicleModel.">
               <TextField
-                value={item.model || ''}
-                onChange={(event) => setItem({ ...item, model: event.target.value })}
-                label={t('deviceModel')}
+                value={item.vehicleModel || ''}
+                onChange={(event) => setItem({ ...item, vehicleModel: event.target.value })}
+                label={t('deviceVehicleModel')}
               />
             </FieldTip>
             <FieldTip title="Tipo de carroceria do veículo. Campo vehicleType.">

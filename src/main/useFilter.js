@@ -42,7 +42,7 @@ export default (
           device.name,
           device.uniqueId,
           device.phone,
-          device.model,
+          device.vehicleModel,
           device.contact,
           device.plate,
           device.chassis,
