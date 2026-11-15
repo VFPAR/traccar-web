@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -15,6 +15,8 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Box,
+  TextField,
+  MenuItem,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import { useTheme } from '@mui/material/styles';
@@ -30,10 +32,8 @@ import { formatAddress, formatStatus, formatTime } from '../common/util/formatte
 import { useDeviceReadonly, useManager } from '../common/util/permissions';
 import { usePreference } from '../common/util/preferences';
 import useSettingsStyles from './common/useSettingsStyles';
-import DeviceUsersValue from './components/DeviceUsersValue';
 import usePersistedState from '../common/util/usePersistedState';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import AddressValue from '../common/components/AddressValue';
 import exportExcel from '../common/util/exportExcel';
 
 const DevicesPage = () => {
@@ -55,6 +55,9 @@ const DevicesPage = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [showAll, setShowAll] = usePersistedState('showAllDevices', false);
   const [availableFilter, setAvailableFilter] = useState('');
+  const [groupFilter, setGroupFilter] = useState('');
+  const [modelFilter, setModelFilter] = useState('');
+  const [models, setModels] = useState([]);
   const [hasMore, setHasMore] = useState(true);
 
   const loadItems = useCallback(
@@ -66,13 +69,35 @@ const DevicesPage = () => {
       if (availableFilter) {
         query.append('available', availableFilter);
       }
+      if (groupFilter) {
+        query.append('groupId', groupFilter);
+      }
+      if (modelFilter) {
+        query.append('model', modelFilter);
+      }
       const response = await fetchOrThrow(`/api/devices?${query.toString()}`, { signal });
       const data = await response.json();
       setItems((previous) => (offset ? [...previous, ...data] : data));
       setHasMore(data.length >= pageSize);
     },
-    [searchKeyword, showAll, availableFilter],
+    [searchKeyword, showAll, availableFilter, groupFilter, modelFilter],
   );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const response = await fetchOrThrow(`/api/devices?all=${showAll}&excludeAttributes=true`, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        setModels([...new Set(data.map((item) => item.model).filter(Boolean))].sort());
+      } catch {
+        // lista de modelos é auxiliar; sem ela o filtro fica vazio
+      }
+    })();
+    return () => controller.abort();
+  }, [showAll, reloadKey]);
 
   const sentinelRef = useScrollToLoad(() => loadItems(items.length));
 
@@ -115,17 +140,50 @@ const DevicesPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceTitle']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        value={availableFilter}
-        onChange={(_, value) => setAvailableFilter(value ?? '')}
-        sx={{ mx: 2, mb: 2 }}
-      >
-        <ToggleButton value="">{t('deviceAvailabilityAll')}</ToggleButton>
-        <ToggleButton value="true">{t('deviceAvailable')}</ToggleButton>
-        <ToggleButton value="false">{t('deviceUnavailable')}</ToggleButton>
-      </ToggleButtonGroup>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mx: 2, mb: 2 }}>
+        <TextField
+          select
+          size="small"
+          label={t('groupParent')}
+          value={groupFilter}
+          onChange={(event) => setGroupFilter(event.target.value)}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="">{t('deviceAvailabilityAll')}</MenuItem>
+          {Object.values(groups)
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((group) => (
+              <MenuItem key={group.id} value={String(group.id)}>
+                {group.name}
+              </MenuItem>
+            ))}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label={t('deviceModel')}
+          value={modelFilter}
+          onChange={(event) => setModelFilter(event.target.value)}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="">{t('deviceAvailabilityAll')}</MenuItem>
+          {models.map((model) => (
+            <MenuItem key={model} value={model}>
+              {model}
+            </MenuItem>
+          ))}
+        </TextField>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={availableFilter}
+          onChange={(_, value) => setAvailableFilter(value ?? '')}
+        >
+          <ToggleButton value="">{t('deviceAvailabilityAll')}</ToggleButton>
+          <ToggleButton value="true">{t('deviceAvailable')}</ToggleButton>
+          <ToggleButton value="false">{t('deviceUnavailable')}</ToggleButton>
+        </ToggleButtonGroup>
+      </Box>
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
@@ -135,8 +193,6 @@ const DevicesPage = () => {
             <TableCell>{t('sharedPhone')}</TableCell>
             <TableCell>{t('deviceModel')}</TableCell>
             <TableCell>{t('deviceAvailable')}</TableCell>
-            <TableCell>{t('positionAddress')}</TableCell>
-            {manager && <TableCell>{t('settingsUsers')}</TableCell>}
             <TableCell className={classes.columnAction} />
           </TableRow>
         </TableHead>
@@ -164,20 +220,6 @@ const DevicesPage = () => {
                   />
                 </Tooltip>
               </TableCell>
-              <TableCell>
-                {positions[item.id] && (
-                  <AddressValue
-                    latitude={positions[item.id].latitude}
-                    longitude={positions[item.id].longitude}
-                    originalAddress={positions[item.id]?.address}
-                  />
-                )}
-              </TableCell>
-              {manager && (
-                <TableCell>
-                  <DeviceUsersValue deviceId={item.id} />
-                </TableCell>
-              )}
               <TableCell className={classes.columnAction} padding="none">
                 <CollectionActions
                   itemId={item.id}
@@ -191,11 +233,7 @@ const DevicesPage = () => {
             </TableRow>
           ))}
           {hasMore && (
-            <TableShimmer
-              ref={items.length > 0 ? sentinelRef : null}
-              columns={manager ? 10 : 9}
-              endAction
-            />
+            <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={6} endAction />
           )}
         </TableBody>
         <TableFooter>
@@ -205,7 +243,7 @@ const DevicesPage = () => {
                 {t('reportExport')}
               </Button>
             </TableCell>
-            <TableCell colSpan={manager ? 10 : 9} align="right">
+            <TableCell colSpan={6} align="right">
               <FormControlLabel
                 control={
                   <Switch
