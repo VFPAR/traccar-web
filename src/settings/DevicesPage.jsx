@@ -13,6 +13,8 @@ import {
   Switch,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
+  Box,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import { useTheme } from '@mui/material/styles';
@@ -132,8 +134,6 @@ const DevicesPage = () => {
             <TableCell>{t('groupParent')}</TableCell>
             <TableCell>{t('sharedPhone')}</TableCell>
             <TableCell>{t('deviceModel')}</TableCell>
-            <TableCell>{t('deviceContact')}</TableCell>
-            <TableCell>{t('userExpirationTime')}</TableCell>
             <TableCell>{t('deviceAvailable')}</TableCell>
             <TableCell>{t('positionAddress')}</TableCell>
             {manager && <TableCell>{t('settingsUsers')}</TableCell>}
@@ -148,10 +148,21 @@ const DevicesPage = () => {
               <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
               <TableCell>{item.phone}</TableCell>
               <TableCell>{item.model}</TableCell>
-              <TableCell>{item.contact}</TableCell>
-              <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
               <TableCell>
-                {t(item.available === false ? 'deviceUnavailable' : 'deviceAvailable')}
+                <Tooltip
+                  title={t(item.available === false ? 'deviceUnavailable' : 'deviceAvailable')}
+                >
+                  <Box
+                    component="span"
+                    sx={{
+                      display: 'inline-block',
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      bgcolor: item.available === false ? 'grey.500' : 'success.main',
+                    }}
+                  />
+                </Tooltip>
               </TableCell>
               <TableCell>
                 {positions[item.id] && (
